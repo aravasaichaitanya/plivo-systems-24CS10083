@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Flaky Network - Transport Summary</title>
+  <style>
+    :root { --ink:#172235; --muted:#5d6b7c; --blue:#1d5f91; --teal:#0d7c78; --pale:#eef6fb; --line:#d6e1ea; --warm:#fff7e9; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:#f7fafc; line-height:1.55; }
+    main { max-width:1100px; margin:0 auto; padding:44px 28px 72px; }
+    header { padding:34px 38px; color:white; background:linear-gradient(135deg,#153e63,#177d80); border-radius:18px; box-shadow:0 12px 30px #163b551c; }
+    h1 { font-size:clamp(2rem,5vw,3.5rem); line-height:1.05; margin:0 0 12px; letter-spacing:-.04em; }
+    h2 { margin:42px 0 12px; font-size:1.55rem; color:#194e77; }
+    h3 { margin:24px 0 8px; color:#216b6e; }
+    p { max-width:83ch; }
+    .eyebrow { text-transform:uppercase; letter-spacing:.14em; font-size:.78rem; font-weight:700; opacity:.82; }
+    .lede { font-size:1.12rem; max-width:72ch; opacity:.94; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:22px 0; }
+    .card { background:white; border:1px solid var(--line); border-radius:12px; padding:18px; box-shadow:0 4px 14px #29455e0b; }
+    .metric { font-size:1.65rem; font-weight:800; color:var(--blue); }
+    .label { color:var(--muted); font-size:.9rem; }
+    .flow { display:flex; align-items:stretch; gap:8px; flex-wrap:wrap; margin:18px 0; }
+    .node { flex:1 1 145px; min-width:135px; padding:15px; background:white; border:1px solid var(--line); border-radius:10px; text-align:center; }
+    .node strong { display:block; color:var(--blue); }
+    .arrow { display:flex; align-items:center; color:var(--teal); font-size:1.5rem; }
+    table { border-collapse:collapse; width:100%; background:white; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+    th,td { padding:11px 13px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+    th { color:#174c70; background:var(--pale); font-size:.9rem; }
+    tr:last-child td { border-bottom:0; }
+    code,pre { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+    pre { white-space:pre-wrap; background:#152332; color:#e8f3f8; border-radius:10px; padding:18px; overflow:auto; }
+    .callout { background:var(--warm); border-left:4px solid #e7a43b; padding:14px 18px; border-radius:8px; }
+    .ok { color:#087466; font-weight:750; }
+    footer { margin-top:46px; padding-top:16px; color:var(--muted); border-top:1px solid var(--line); font-size:.9rem; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Systems assignment · completed transport</div>
+    <h1>The Flaky Network</h1>
+    <p class="lede">A proactive UDP media path that preserves 160-byte live frames through loss, jitter, reordering, and duplication without using a feedback round trip.</p>
+  </header>
+
+  <section class="grid" aria-label="Key results">
+    <div class="card"><div class="metric">1.79×</div><div class="label">relay bandwidth overhead</div></div>
+    <div class="card"><div class="metric">0.33–0.53%</div><div class="label">B-profile misses at 100 ms, two seeds</div></div>
+    <div class="card"><div class="metric">100 ms</div><div class="label">recommended grading delay</div></div>
+    <div class="card"><div class="metric">164 B</div><div class="label">every sender/relay wire datagram</div></div>
+  </section>
+
+  <h2>1. End-to-end architecture</h2>
+  <div class="flow" aria-label="UDP architecture">
+    <div class="node"><strong>Harness source</strong><span>47010<br>164 B frames<br>20 ms cadence</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><strong>sender</strong><span>systematic data<br>+ proactive FEC</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><strong>Hostile relay</strong><span>47001 → 47002<br>loss / jitter / reorder</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><strong>receiver</strong><span>bitmap, repair,<br>deduplicate</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><strong>Harness player</strong><span>47020<br>deadline judge</span></div>
+  </div>
+  <p>The sender and receiver use only the relay media path. The optional feedback ports remain unused: a NACK would need a hostile request leg and a hostile reply leg, so it cannot reliably repair a frame before a tight deadline and would consume the overhead budget.</p>
+
+  <h2>2. Wire protocol and redundancy</h2>
+  <p>Each media datagram is exactly four bytes of network-order tag followed by one 160-byte symbol. The top two tag bits identify the packet while the remaining bits carry the sequence number or four-frame block base.</p>
+  <table>
+    <thead><tr><th>Tag prefix</th><th>Packet</th><th>Payload equation</th><th>Sent when</th></tr></thead>
+    <tbody>
+      <tr><td><code>00</code></td><td>Data sequence i</td><td><code>F0, F1, F2, F3</code></td><td>Immediately for each source frame</td></tr>
+      <tr><td><code>10</code></td><td>Pair parity 0</td><td><code>P01 = F0 ⊕ F1</code></td><td>After frame 1</td></tr>
+      <tr><td><code>11</code></td><td>Pair parity 1</td><td><code>P23 = F2 ⊕ F3</code></td><td>After frame 3</td></tr>
+      <tr><td><code>01</code></td><td>Four-frame parity</td><td><code>Q = F0 ⊕ 2F1 ⊕ 4F2 ⊕ 8F3</code> in GF(256)</td><td>After frame 3</td></tr>
+    </tbody>
+  </table>
+  <p>The GF(256) multiplier uses the standard 0x11d reduction polynomial. Pair parity repairs an isolated loss with only one pair's completion delay. If both members of a pair are lost, its XOR plus Q form two independent equations; after a one-loss repair in the other pair, this also covers the common three-loss burst pattern.</p>
+
+  <h2>3. Receiver behavior</h2>
+  <div class="grid">
+    <div class="card"><h3>Reordering</h3><p>Blocks are indexed by sequence base, and each data bit is stored independently, so arrival order does not matter.</p></div>
+    <div class="card"><h3>Duplicates</h3><p>Existing data and parity bits are ignored; a sent bitmap prevents duplicate player output.</p></div>
+    <div class="card"><h3>Deadline path</h3><p>Usable frames are emitted immediately rather than waiting for a periodic tick, minimizing added delay.</p></div>
+    <div class="card"><h3>Memory ownership</h3><p>Each block owns its four data buffers and three parity buffers; capacity is derived from DURATION_S.</p></div>
+  </div>
+  <pre>source frame (164 B)
+        │
+        ├── data packet ────────────────┐
+        ├── pair XOR (after 2 frames) ──┼─ relay ─ receiver
+        └── Q parity (after 4 frames) ──┘       │
+                                                └── emit seq + payload to 47020</pre>
+
+  <h2>4. Budget and verified behavior</h2>
+  <p>There are seven 164-byte packets for each four-frame block: <code>(7 × 164) / (4 × 160) = 1.79375×</code>. No feedback bytes are sent, so the measured relay total is entirely the sender uplink and remains below the required 2.0× cap.</p>
+  <table>
+    <thead><tr><th>Profile</th><th>Delay</th><th>Full-run misses</th><th>Overhead</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>A_mild, seed 1</td><td>80 ms</td><td>10 / 1500 (0.67%)</td><td>1.79×</td><td class="ok">VALID</td></tr>
+      <tr><td>B_moderate, seed 1</td><td>100 ms</td><td>5 / 1500 (0.33%)</td><td>1.79×</td><td class="ok">VALID</td></tr>
+      <tr><td>B_moderate, seed 2</td><td>100 ms</td><td>8 / 1500 (0.53%)</td><td>1.79×</td><td class="ok">VALID</td></tr>
+      <tr><td>B_moderate, seed 2</td><td>80 ms</td><td>644 / 1500 (42.93%)</td><td>1.79×</td><td>INVALID</td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><strong>Recommended grade command:</strong> <code>make &amp;&amp; python3 run.py --profile profiles/B.json --delay_ms 100</code></div>
+
+  <h2>5. Failure boundaries</h2>
+  <p>The design cannot reconstruct a block when all four data symbols in a block are lost, or when the required parity itself arrives after the player deadline. The 80 ms B-profile run demonstrates the latter: the four-frame parity is generated 60 ms after the first frame and can then experience up to 80 ms of relay delay. The harness normal 30-second stream contains a multiple of four frames; a non-multiple-of-four stream would need an explicit end-of-stream flush to protect the final partial block.</p>
+
+  <footer>Deliverables: <code>sender.c</code>, <code>receiver.c</code>, <code>Makefile</code>, <code>RUNLOG.md</code>, <code>NOTES.md</code>, and this summary.</footer>
+</main>
+</body>
+</html>
