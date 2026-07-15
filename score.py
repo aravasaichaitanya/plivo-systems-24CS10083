@@ -33,7 +33,7 @@ def main():
         want = hashlib.sha256(
             common.frame_payload(args.stream_seed, fr["i"])).hexdigest()
         if fr["sha"] != want:
-            misses += 1  # wrong/corrupt payload = miss
+            misses += 1
     miss_rate = misses / max(1, n)
 
     raw = n * common.PAYLOAD_BYTES

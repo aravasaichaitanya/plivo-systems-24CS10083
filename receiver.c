@@ -1,6 +1,3 @@
-/* Receiver for sender.c's four-frame systematic erasure code.  Media is
- * translated back to the harness format and emitted immediately when a
- * source symbol is received or reconstructed. */
 #ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -90,7 +87,6 @@ static void recover_one_from_pair(Block *b, int pair_index, int missing) {
 }
 
 static void try_recover(Block *b) {
-    /* Pair parity repairs an isolated loss after only the pair's arrival. */
     for (int p = 0; p < 2; ++p) {
         unsigned char missing[2];
         if ((b->have_pair & (1u << p)) &&
@@ -104,8 +100,6 @@ static void try_recover(Block *b) {
         if (!(b->have_data & (1u << i))) missing[m++] = (unsigned char)i;
     if (m == 0 || !b->have_four) return;
 
-    /* A single missing symbol can use the four-frame equation even if its
-     * pair parity was lost. */
     if (m == 1) {
         unsigned char residual[FRAME_BYTES];
         memcpy(residual, b->four, FRAME_BYTES);
@@ -119,8 +113,6 @@ static void try_recover(Block *b) {
         return;
     }
 
-    /* Two losses in one pair are solved by that pair's XOR and the
-     * independent four-frame equation. */
     if (m == 2 && (missing[0] / 2) == (missing[1] / 2) &&
         (b->have_pair & (1u << (missing[0] / 2)))) {
         unsigned char residual[FRAME_BYTES];

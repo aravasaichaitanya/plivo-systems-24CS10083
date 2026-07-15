@@ -7,15 +7,14 @@ import hashlib
 
 FRAME_MS = 20
 PAYLOAD_BYTES = 160
-HEADER_FMT = "!I"          # harness framing: big-endian uint32 seq + payload
+HEADER_FMT = "!I"
 
-# localhost ports
-SOURCE_TO_SENDER = ("127.0.0.1", 47010)  # harness source -> student sender
-SEND_TO_RELAY = ("127.0.0.1", 47001)     # student sender -> relay (media)
-RELAY_TO_RECV = ("127.0.0.1", 47002)     # relay -> student receiver
-RECV_TO_RELAY = ("127.0.0.1", 47003)     # student receiver -> relay (feedback)
-RELAY_TO_SEND = ("127.0.0.1", 47004)     # relay -> student sender (feedback)
-RECV_TO_PLAYER = ("127.0.0.1", 47020)    # student receiver -> harness player
+SOURCE_TO_SENDER = ("127.0.0.1", 47010)
+SEND_TO_RELAY = ("127.0.0.1", 47001)
+RELAY_TO_RECV = ("127.0.0.1", 47002)
+RECV_TO_RELAY = ("127.0.0.1", 47003)
+RELAY_TO_SEND = ("127.0.0.1", 47004)
+RECV_TO_PLAYER = ("127.0.0.1", 47020)
 
 
 def frame_payload(seed: str, i: int) -> bytes:

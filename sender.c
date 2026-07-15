@@ -1,19 +1,3 @@
-/* Sender for a systematic erasure code.
- *
- * Each four-frame block sends the four source symbols, one XOR parity for
- * frames 0/1, one XOR parity for frames 2/3, and one independent parity over
- * all four symbols with GF(256) coefficients 1,2,4,8.  The pair parities are
- * sent as soon as their pairs are complete; the four-frame parity follows
- * frame 3.  This gives low-latency recovery for isolated loss and enough
- * independent equations to recover common bursts, while using 7 packets for
- * every 4 source frames (1.79x including the four-byte wire tag).
- *
- * Wire tag top bits:
- *   00: data sequence number
- *   01: four-frame parity, block base
- *   10: pair parity for base+0/base+1
- *   11: pair parity for base+2/base+3
- */
 #ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>

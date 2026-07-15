@@ -25,7 +25,7 @@ class Impair:
     def __init__(self, prof, rng):
         self.p = prof
         self.rng = rng
-        self.in_burst = False  # Gilbert-Elliott burst-loss state
+        self.in_burst = False
 
     def drop(self):
         p = self.p
@@ -62,9 +62,9 @@ def main():
     args = ap.parse_args()
     prof = json.load(open(args.profile))
 
-    up_in = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)   # from sender
+    up_in = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     up_in.bind(common.SEND_TO_RELAY)
-    dn_in = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)   # from receiver
+    dn_in = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     dn_in.bind(common.RECV_TO_RELAY)
     out = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     for s in (up_in, dn_in, out):
@@ -78,7 +78,7 @@ def main():
     }
     stats = {"up_bytes": 0, "down_bytes": 0, "up_pkts": 0, "down_pkts": 0,
              "dropped": 0, "duplicated": 0}
-    heap = []  # (release_time, seqno, dest, payload)
+    heap = []
     n = 0
     end = time.time() + args.duration + 3.0
 

@@ -38,7 +38,6 @@ def main():
             sys.exit(f"{exe} not found — run `make` first "
                      f"(or point {flag} at your build)")
 
-    # a previous run's results must never be scored as this run's
     for f in ("playout_log.json", "relay_stats.json"):
         try:
             os.unlink(os.path.join(here, f))
@@ -69,8 +68,6 @@ def main():
                               (send, "sender", "ports 47010/47004 busy?")):
             if p.poll() is not None:
                 sys.exit(f"{what} exited before the run started ({hint})")
-        # seed goes over a pipe: unlike env/argv it is not visible to
-        # other processes, so payloads stay unguessable during the run
         endpoints = subprocess.Popen(
             [sys.executable, "endpoints.py", "--t0", str(t0),
              "--duration", str(args.duration), "--delay_ms", str(args.delay_ms)],

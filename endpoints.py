@@ -38,7 +38,7 @@ def player(t0, n_frames, delay_ms, log_path):
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.bind(common.RECV_TO_PLAYER)
     sock.settimeout(0.05)
-    first_arrival = {}   # seq -> (arrival_time, sha256 of payload)
+    first_arrival = {}
     import hashlib
     last_deadline = t0 + delay_ms / 1000 + (n_frames - 1) * common.FRAME_MS / 1000
     while time.time() < last_deadline + 0.5:
@@ -70,8 +70,6 @@ def main():
     ap.add_argument("--delay_ms", type=float, required=True)
     ap.add_argument("--log", default="playout_log.json")
     args = ap.parse_args()
-    # seed arrives on stdin (a pipe from run.py): unlike env vars or argv
-    # it is not readable by other processes, so it never leaves the harness
     seed = sys.stdin.readline().strip()
     if not seed:
         sys.exit("no stream seed on stdin (endpoints.py is launched by run.py)")
